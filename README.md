@@ -15,8 +15,9 @@ for tmux.
 
 It comes in two halves, and both are needed:
 
-- **Rex** binds the keys. If vim, neovim or fzf is running in the focused pane,
-  Rex passes the key through; otherwise it moves focus between Rex panes.
+- **Rex** binds the keys. If Neovim, or another program in its list such as
+  fzf, is running in the focused pane, Rex passes the key through; otherwise
+  it moves focus between Rex panes.
 - **Neovim** moves between its windows. At the edge of its layout it asks Rex,
   through the `rex` CLI, to move to the neighbouring pane.
 
@@ -30,7 +31,7 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
 
 ```lua
 {
-  "<owner>/rex-navigator.nvim",
+  "gorjusborg/rex-navigator.nvim",
   cmd = {
     "RexNavigateLeft",
     "RexNavigateDown",
@@ -65,6 +66,9 @@ require("rex-navigator").setup()
 Or copy `rex/rex-navigator.lua` next to your `init.lua` and only
 `require` it. Then run `rex config reload`.
 
+After updating the plugin, run `rex config reload` again to load the new Rex
+half.
+
 ## Configuration
 
 ### Rex
@@ -95,7 +99,9 @@ that must match the whole name, so `"vim"` matches `vim` but not `nvim` or
 `vimtutor`. Names are compared in lower case, so write patterns in lower case.
 A plain name with no special characters matches only itself. Escape `-`, `.`,
 `+`, `*`, `?`, `[`, `^`, `$`, `(`, `)` and `%` with `%`, as in `"git%-delta"`.
-A pattern Lua can't read stops the config from loading, with an error naming it.
+You don't need `^` and `$` anchors, but they're allowed: `"^nvim$"` is the same
+as `"nvim"`. A pattern Lua can't read stops the config from loading, with an
+error naming it.
 
 By default `programs` is `default_programs`, which matches the same names as
 vim-tmux-navigator's `is_vim` check (`vim`, `nvim`, `vi`, `view`, `vimdiff`,
@@ -119,19 +125,33 @@ for setups where `vim` or `vi` runs Neovim, such as a symlink to `nvim`.
 
 ### Neovim
 
-| Variable                            | Effect                                                               |
-| ----------------------------------- | -------------------------------------------------------------------- |
-| `g:rex_navigator_no_mappings = 1`   | Don't create the default mappings. Map the commands yourself.        |
-| `g:rex_navigator_save_on_switch = 1`| Write the current buffer (`:update`) before moving to a Rex pane.    |
-| `g:rex_navigator_save_on_switch = 2`| Write all buffers (`:wall`) before moving to a Rex pane.             |
+| Variable                                | Effect                                                                  |
+| --------------------------------------- | ----------------------------------------------------------------------- |
+| `g:rex_navigator_no_mappings = 1`       | Don't create the default mappings. Map the commands yourself.           |
+| `g:rex_navigator_terminal_mappings = 1` | Also map `ctrl+h/j/k/l` in terminal mode. See Notes.                    |
+| `g:rex_navigator_save_on_switch = 1`    | Write the current buffer (`:update`) before moving to a Rex pane.       |
+| `g:rex_navigator_save_on_switch = 2`    | Write all buffers (`:wall`) before moving to a Rex pane.                |
 
-Outside Rex (no `$REX_BLOCK`), the commands just move between neovim windows.
+Set the mapping variables before the plugin loads, for example in `init` of a
+lazy.nvim spec or near the top of your `init.lua`.
+
+Outside Rex (no `$REX_BLOCK`), or inside tmux running in a Rex pane (`$TMUX` is
+set), the commands just move between Neovim windows.
 
 ## Notes
 
-- `ctrl+\` from neovim's last window uses Rex's *Navigate Back*, which returns
+- `ctrl+\` from Neovim's last window uses Rex's *Navigate Back*, which returns
   to the previously focused pane in any tab or session. Run from the CLI, this
   needs **Remote Control** turned on in Rex's settings.
+- In a `:terminal` window, keys go to the program running in it, so by default
+  `ctrl+h/j/k/l` don't leave the window. Set
+  `g:rex_navigator_terminal_mappings = 1` to change that, at the cost of those
+  keys in the terminal (`ctrl+l` no longer clears a shell's screen, for
+  example). `ctrl+\` is never mapped there, because `ctrl+\ ctrl+n` leaves
+  terminal mode.
+- Neovim running over `ssh` in a Rex pane isn't detected: Rex sees `ssh`, not
+  `nvim`, so the keys move between Rex panes. vim-tmux-navigator has the same
+  limitation.
 
 ## License
 

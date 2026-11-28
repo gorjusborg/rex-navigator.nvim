@@ -82,6 +82,19 @@ local function pattern_error(p)
   if depth > 0 then return "a ( has no matching )" end
 end
 
+-- The pattern without a leading ^ or a trailing $ (unless that $ is escaped as
+-- %$). setup anchors every pattern itself, and a second anchor would be read as
+-- a literal ^ or $, so a pattern written with its own anchors, like "^nvim$",
+-- would never match.
+local function unanchor(p)
+  if p:sub(1, 1) == "^" then p = p:sub(2) end
+  if p:sub(-1) == "$" then
+    local percents = #p:sub(1, -2):match("%%*$")
+    if percents % 2 == 0 then p = p:sub(1, -2) end
+  end
+  return p
+end
+
 local function merge(base, over)
   local out = {}
   for k, v in pairs(base) do out[k] = v end
@@ -133,14 +146,23 @@ function M.setup(opts)
 
   -- Anchor each pattern so it matches whole names, and check it now so a bad
   -- one is reported when the config loads rather than on the first key press.
+  if type(cfg.programs) ~= "table" then
+    error(("rex-navigator: programs must be a list of Lua patterns, not a %s")
+      :format(type(cfg.programs)), 2)
+  end
   local patterns = {}
   for i, p in ipairs(cfg.programs) do
-    local err = pattern_error(p)
+    if type(p) ~= "string" then
+      error(("rex-navigator: programs[%d] must be a string pattern, not a %s")
+        :format(i, type(p)), 2)
+    end
+    local body = unanchor(p)
+    local err = pattern_error(body)
     if err then
       error(("rex-navigator: programs[%d] %q is not a valid Lua pattern: %s")
         :format(i, p, err), 2)
     end
-    patterns[i] = "^" .. p .. "$"
+    patterns[i] = "^" .. body .. "$"
   end
   local function matches(name)
     name = name:lower()
