@@ -3,25 +3,11 @@
 -- Moves between Neovim windows with wincmd. At the edge of Neovim's layout it
 -- asks Rex to move focus to the neighbouring pane instead.
 
+local env = require("rex-navigator.env")
+
 local M = {}
 
 local rex_direction = { h = "left", j = "down", k = "up", l = "right", p = "previous" }
-
--- In a Rex pane, and not inside tmux running in one. REX_BLOCK is inherited by
--- everything started from the pane, so inside tmux it names the pane tmux
--- runs in, and moving at Neovim's edge is tmux's job, not Rex's.
-local function in_rex()
-  local block, tmux = vim.env.REX_BLOCK, vim.env.TMUX
-  return block ~= nil and block ~= "" and (tmux == nil or tmux == "")
-end
-
-local function rex_bin()
-  local dir = vim.env.REX_BIN_DIR
-  if dir and dir ~= "" and vim.fn.executable(dir .. "/rex") == 1 then
-    return dir .. "/rex"
-  end
-  return "rex"
-end
 
 local function rex_script(direction)
   if direction == "p" then
@@ -59,7 +45,7 @@ function M.navigate(direction)
     vim.notify(err, vim.log.levels.ERROR)
     return
   end
-  if vim.api.nvim_get_current_win() ~= before or not in_rex() then
+  if vim.api.nvim_get_current_win() ~= before or not env.in_rex() then
     return
   end
   if vim.g.rex_navigator_save_on_switch == 1 then
@@ -68,7 +54,7 @@ function M.navigate(direction)
     pcall(vim.cmd, "silent! wall")
   end
   local started, spawn_err = pcall(vim.system,
-    { rex_bin(), "do", "-e", rex_script(direction) }, { text = true }, notify_failure)
+    { env.rex_bin(), "do", "-e", rex_script(direction) }, { text = true }, notify_failure)
   if not started and not warned_spawn then
     warned_spawn = true
     warn("couldn't run the rex CLI, so moving to Rex panes won't work: " .. tostring(spawn_err))

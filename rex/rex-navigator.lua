@@ -8,7 +8,9 @@
 --
 --   require("rex-navigator").setup()
 --
--- See the README for options.
+-- See the README for options. :RexNavigatorInstall in Neovim copies this
+-- file into Rex's config directory and replaces earlier copies, so pass
+-- options to setup() in init.lua rather than editing a copy.
 
 local M = {}
 

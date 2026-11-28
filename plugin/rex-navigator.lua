@@ -19,6 +19,18 @@ for name, direction in pairs(commands) do
   vim.api.nvim_create_user_command(name, nav(direction), { desc = "Rex-aware window navigation" })
 end
 
+-- Copies the Rex half into Rex's config directory. With !, replaces a file
+-- there that isn't a copy of it. Headless (nvim --headless +RexNavigatorInstall
+-- +qa), the result is printed, since there's no UI to show a notification.
+vim.api.nvim_create_user_command("RexNavigatorInstall", function(o)
+  local ok, msg = require("rex-navigator.install").install({ force = o.bang })
+  if #vim.api.nvim_list_uis() == 0 then
+    (ok and io.stdout or io.stderr):write("rex-navigator: " .. msg .. "\n")
+  else
+    vim.notify("rex-navigator: " .. msg, ok and vim.log.levels.INFO or vim.log.levels.ERROR)
+  end
+end, { bang = true, desc = "Copy rex-navigator's Rex half into Rex's config directory" })
+
 if vim.g.rex_navigator_no_mappings ~= 1 then
   local maps = {
     ["<C-h>"]  = { "RexNavigateLeft", "Navigate left (Rex-aware)" },

@@ -32,7 +32,10 @@ With [lazy.nvim](https://github.com/folke/lazy.nvim):
 ```lua
 {
   "gorjusborg/rex-navigator.nvim",
+  -- Copy the Rex half into Rex's config on install and update (see below).
+  build = ":RexNavigatorInstall",
   cmd = {
+    "RexNavigatorInstall",
     "RexNavigateLeft",
     "RexNavigateDown",
     "RexNavigateUp",
@@ -54,8 +57,40 @@ loads.
 
 ### Rex
 
-Rex's `require` loads files beside `init.lua`, so add the plugin's `rex/`
-directory to the search path, then call `setup`:
+Rex's `require` loads Lua files beside its `init.lua`, so the Rex half is
+installed by copying it there. In Neovim, run:
+
+```vim
+:RexNavigatorInstall
+```
+
+It copies the plugin's `rex/rex-navigator.lua` into Rex's config directory:
+the directory of `$REX_CONFIG` if that's set, otherwise `~/.config/rex` (or
+`$XDG_CONFIG_HOME/rex`), or `%AppData%\rex` on Windows. It replaces an earlier
+copy, but leaves alone a `rex-navigator.lua` that isn't one, unless you run
+`:RexNavigatorInstall!`. Then load it from Rex's `init.lua`:
+
+```lua
+-- ~/.config/rex/init.lua
+require("rex-navigator").setup()
+```
+
+and run `rex config reload`.
+
+The copy doesn't change when the plugin does, so install it again after each
+update. The lazy.nvim spec above does that with `build`. From a script, run it
+headless; it prints what it did:
+
+```sh
+nvim --headless "+RexNavigatorInstall" +qa
+```
+
+`:checkhealth rex-navigator` reports whether the copy is installed and up to
+date, whether Rex's `init.lua` requires it, and whether Rex has loaded it.
+
+Instead of copying, you can add the plugin's `rex/` directory to Rex's search
+path. Rex then always runs the plugin's current version, but the path depends
+on where your plugin manager puts plugins:
 
 ```lua
 -- ~/.config/rex/init.lua
@@ -63,11 +98,7 @@ package.path = "/path/to/rex-navigator.nvim/rex/?.lua;" .. package.path
 require("rex-navigator").setup()
 ```
 
-Or copy `rex/rex-navigator.lua` next to your `init.lua` and only
-`require` it. Then run `rex config reload`.
-
-After updating the plugin, run `rex config reload` again to load the new Rex
-half.
+Either way, run `rex config reload` after updating to load the new Rex half.
 
 ## Configuration
 
@@ -149,6 +180,9 @@ set), the commands just move between Neovim windows.
   keys in the terminal (`ctrl+l` no longer clears a shell's screen, for
   example). `ctrl+\` is never mapped there, because `ctrl+\ ctrl+n` leaves
   terminal mode.
+- The Rex half finds editors with `ps`, so passing keys through works on macOS
+  and Linux. On Windows the install works, but Rex always moves focus instead
+  of passing keys to Neovim.
 - Neovim running over `ssh` in a Rex pane isn't detected: Rex sees `ssh`, not
   `nvim`, so the keys move between Rex panes. vim-tmux-navigator has the same
   limitation.
