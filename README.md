@@ -153,6 +153,19 @@ set), the commands just move between Neovim windows.
   `nvim`, so the keys move between Rex panes. vim-tmux-navigator has the same
   limitation.
 
+## Development
+
+The tests use [busted](https://lunarmodules.github.io/busted/). The Rex half's
+run on plain Lua 5.1, the Lua Rex uses; the Neovim half's run inside Neovim
+through [nlua](https://github.com/mfussenegger/nlua).
+
+```sh
+luarocks install busted
+luarocks install nlua
+busted --run rex    # the Rex half (also plain `busted`)
+busted --run nvim   # the Neovim half
+```
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

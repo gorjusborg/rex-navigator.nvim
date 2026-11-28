@@ -1,0 +1,19 @@
+-- busted --run rex    the Rex half, on plain Lua 5.1 (the Lua Rex uses)
+-- busted --run nvim   the Neovim half, inside Neovim through nlua
+return {
+  _all = {
+    verbose = true,
+  },
+  default = {
+    ROOT = { "tests/rex" },
+    lpath = "rex/?.lua",
+  },
+  rex = {
+    ROOT = { "tests/rex" },
+    lpath = "rex/?.lua",
+  },
+  nvim = {
+    ROOT = { "tests/nvim" },
+    lua = "nlua",
+  },
+}
